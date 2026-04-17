@@ -1,0 +1,82 @@
+server:
+  port: ${SERVER_PORT:8089}
+
+spring:
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 5MB
+      max-request-size: 5MB
+  boot:
+    docker:
+      compose:
+        enabled: false
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/disc}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:root}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    database: postgresql
+    database-platform: PostgreSQLDialect
+
+  mail:
+    protocol: smtp
+    port: 587
+    host: smtp.gmail.com
+    username: ${MAIL_USERNAME:jha708785@gmail.com}
+    password: ${MAIL_PASSWORD:wcle scfd trti skae}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+  output:
+    ansi:
+      enabled: always
+
+
+# The admin username and password are used to create the admin account when the application starts.
+admin:
+  username: ${ADMIN_USERNAME:kumars@gmail.com}
+  password: ${ADMIN_PASSWORD:SUMIT}
+
+
+jwt:
+  expiration:
+    access-token: 86400000          # 1 hour
+    refresh-token: 604800000       # 7 days
+    reset-password: 900000         # 15 minutes
+    enable-account: 900000
+
+  # The jwt secret key is used to sign the token.
+  secret-key: ${JWT_SECRET_KEY:djefhtkfwpeporaiitha4ufkwkdqw8ruyhfaweidlkowei38yfhedoseid93rehdjasosa8e3}
+
+verification-code:
+  expiration:
+    account-activation: 20         # 20 minutes
+    reset-password: 10            # 10 minutes
+
+crypto:
+  secret-key: ${SECRET_KEY}
+  secret-salt: ${SECRET_SALT}
+
+app:
+  recaptcha:
+    secretKey: ${DPDP_RECAPTCHA_SECRET_KEY:dddfdwwwwwwwwwwwwwww-3PIKUubXTTdoxT}
+    verifyUrl: ${RECAPTCHA_VERIFY_URL:https://www.google.com/recaptcha/api/siteverify}
+
+
+dpdp:
+  dataInventory:
+    discEndpoint: ${DISC_ENDPOINT:http://localhost:8098}
+    discProxyRequestPrivateKey: ${DISC_PROXY_REQUEST_PRIVATE_KEY}

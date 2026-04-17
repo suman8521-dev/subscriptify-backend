@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Upgrade Subscription</title>
+
+    <!-- Stripe JS -->
+    <script src="https://js.stripe.com/v3/"></script>
+
+    <style>
+        body { font-family: Arial; background: #f4f6fb; }
+        .box { width: 380px; margin: 80px auto; padding: 25px; background: #fff; border-radius: 8px; box-shadow: 0 0 12px rgba(0,0,0,0.1);}
+        h3 { text-align: center; }
+        button { width: 100%; padding: 12px; background: #635bff; color: white; border: none; border-radius: 4px; margin-top: 15px; cursor: pointer; font-size: 15px;}
+        button:hover { background: #5246e5; }
+        #payment-element { margin-top: 15px; }
+        #message { margin-top: 15px; text-align: center; font-weight: bold; }
+    </style>
+</head>
+
+<body>
+<div class="box">
+    <h3>Upgrade to PRO</h3>
+
+    <button id="upgradeBtn">Upgrade – ₹299</button>
+
+    <form id="payment-form" style="display:none;">
+        <div id="payment-element"></div>
+        <button type="submit">Pay Now</button>
+        <div id="message"></div>
+    </form>
+</div>
+
+<script>
+    const BACKEND = "http://localhost:8089/api/v1";
+    const STRIPE_PUBLISHABLE_KEY = "pk_test_51Sjbk7J7oLfJqEy681kk0VXw27nmJcd9n90FeWQXu5maUYikhQ8ErwvIYRZ1gBFCS2CQKEPaC9U5fvqLJFznxi4Y00SMch3NPm";
+    const stripe = Stripe(STRIPE_PUBLISHABLE_KEY);
+
+    let elements;
+    let subscriptionId="58a0b41751764c9ca832183bcdd77568";
+
+
+    // ---------- MANUAL TOKEN SET FOR TEST ----------
+    localStorage.setItem("accessToken", "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiUk9MRV9VU0VSIiwiZW5hYmxlZCI6dHJ1ZSwic3ViIjoic2s3ODIxNzMxMUBnbWFpbC5jb20iLCJpYXQiOjE3NjcwMDI5MzIsImV4cCI6MTc2NzA4OTM2Mn0.qvJLeRhK5AuuM_QF0qzJ_1idspNWVyWZ7vv05gj-r3g"); // replace with valid token
+
+    function getToken() { return localStorage.getItem("accessToken"); }
+
+    // ---------- UPGRADE PLAN ----------
+    document.getElementById("upgradeBtn").onclick = async () => {
+        try {
+            const res = await fetch(`${BACKEND}/upgrade`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + getToken()
+                },
+                body: JSON.stringify({
+                    planType: "PREMIUM_6M",
+                    couponCode: null
+                })
+            });
+
+            if (!res.ok) throw new Error("Upgrade API failed");
+
+            const data = await res.json();
+         let clientSecret="pi_3Sje02J7oLfJqEy61dWqf3FF_secret_BZ88MwTZayjrl1SklaRjuL2Zj";
+
+            // Stripe Payment Element
+            elements = stripe.elements({ clientSecret });
+            const paymentElement = elements.create("payment");
+            paymentElement.mount("#payment-element");
+
+            document.getElementById("upgradeBtn").style.display = "none";
+            document.getElementById("payment-form").style.display = "block";
+
+        } catch (e) {
+            alert(e.message);
+        }
+    };
+
+    // ---------- CONFIRM PAYMENT ----------
+    document.getElementById("payment-form").onsubmit = async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById("message");
+        msg.style.color = "black";
+        msg.innerText = "Processing payment...";
+
+        const { error, paymentIntent } = await stripe.confirmPayment({
+            elements,
+            redirect: "if_required"
+        });
+
+        if (error) {
+            msg.style.color = "red";
+            msg.innerText = error.message;
+            return;
+        }
+
+        // Verify payment with backend
+        try {
+            const verifyRes = await fetch(
+              `${BACKEND}/payment/verify?subscriptionId=${subscriptionId}&paymentIntentId=${paymentIntent.id}`,
+              {
+                method: "POST",
+                headers: { "Authorization": "Bearer " + getToken() }
+              }
+            );
+
+            if (!verifyRes.ok) throw new Error("Payment verification failed");
+
+            msg.style.color = "green";
+            msg.innerText = "Payment successful 🎉 Subscription activated";
+
+        } catch (e) {
+            msg.style.color = "orange";
+            msg.innerText = "Payment done, but backend verification failed";
+        }
+    };
+</script>
+
+</body>
+</html>

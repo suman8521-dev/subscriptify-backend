@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>reCAPTCHA v3 Verification</title>
+
+    <!-- Google reCAPTCHA v3 -->
+    <script src="https://www.google.com/recaptcha/api.js?render=6Lej20MsAAAAALDjWza3YGDboBLel-wwj5270Hwb"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+        }
+
+        .container {
+            width: 400px;
+            margin: 100px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 10px 20px;
+            border: none;
+            background: #28a745;
+            color: white;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1e7e34;
+        }
+
+        #result {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <button onclick="executeRecaptcha()">Verify</button>
+    <p id="result"></p>
+</div>
+
+<script>
+    function executeRecaptcha() {
+        grecaptcha.ready(function () {
+            grecaptcha.execute('6Lej20MsAAAAALDjWza3YGDboBLel-wwj5270Hwb', { action: 'verify' })
+                .then(function (token) {
+
+                    fetch("http://localhost:8089/api/v1/verification/recaptcha", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(token)
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        const result = document.getElementById("result");
+                        result.innerText = data.message;
+                        result.style.color = data.success ? "green" : "red";
+                    })
+                    .catch(err => {
+                        console.error(err);
+                        document.getElementById("result").innerText = "Server error";
+                        document.getElementById("result").style.color = "red";
+                    });
+
+                });
+        });
+    }
+</script>
+
+</body>
+</html>
